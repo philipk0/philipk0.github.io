@@ -64,6 +64,7 @@ ul{padding-left:18px;margin:0}li{margin-bottom:6px;font-size:15px}
 <h2>Попробовать</h2>
 <div class="row">
 <label for="glass">Стекло душа<select id="glass"><option value="fold">Панель и складная дверца</option><option value="panel">Только панель у унитаза</option><option value="none">Без стекла</option></select></label>
+<label for="shw">Смеситель и лейки душа<select id="shw"><option value="win">На стене с окном и унитазом</option><option value="sink">На стене с раковиной</option></select></label>
 <label for="tile">Плитка<select id="tile"><option value="photo">Серая, как на образце</option><option value="stone">Светлый камень</option><option value="sand">Тёплый песочный</option></select></label>
 <label for="door">Открыть дверь<input id="door" type="range" min="0" max="90" step="1"></label>
 <label class="chk" for="names"><input id="names" type="checkbox">Показывать названия и размеры</label></div>
@@ -1322,7 +1323,7 @@ ul{padding-left:18px;margin:0}li{margin-bottom:6px;font-size:15px}
 <script>
 {
 const $=i=>document.getElementById(i), T=THREE, stage=$('stage');
-const PLAN={L:165,W:146,H:268,VW:60,VD:40,SH:70,glass:'fold',tile:'photo',door:88,names:true};
+const PLAN={L:165,W:146,H:268,VW:60,VD:40,SH:70,glass:'fold',shw:'win',tile:'photo',door:88,names:true};
 let S={...PLAN};
 // sizes saved before the photo survey used the drawing's 170 x 150: keep only sizes the viewer had changed
 try{const n=localStorage.getItem('bath3d-3'),o=JSON.parse(n||localStorage.getItem('bath3d-2')||localStorage.getItem('bath3d')||'{}');if(!n){delete o.tile;if(o.L===170)delete o.L;if(o.W===150)delete o.W}S={...S,...o}}catch(e){}
@@ -1437,11 +1438,13 @@ function build(){
  // shower
  box(room,M.dark,5,.05,W-55,7,.25,40);box(room,M.chrome,5.8,.2,W-54.2,5.4,.25,38.4);
  box(room,M.frame,0,0,s0-1,SH,1.6,2);box(room,M.frame,SH-1,0,s0-1,2,1.6,SH+1);
- cyl(room,M.chrome,[35,205,W],[35,205,W-34],1.1);cyl(room,M.chrome,[35,205,W-33],[35,199,W-33],1.1);cyl(room,M.chrome,[35,199,W-33],[35,197.6,W-33],10);
- box(room,M.chrome,27,102,W-1,16,16,1);cyl(room,M.chrome,[35,110,W-1],[35,110,W-6],3);box(room,M.chrome,34.2,110,W-6,1.6,8,1.4);cyl(room,M.chrome,[35,104.5,W-1],[35,104.5,W-3.5],1);
- cyl(room,M.chrome,[57,125,W],[57,125,W-5],1.6);const hs=cyl(room,M.chrome,[57,116,W-5.5],[57,136,W-8],1.2);cyl(room,M.chrome,[57,136,W-7],[57,134.6,W-10],4.6);cyl(room,M.chrome,[50,104,W],[50,104,W-3.5],1.6);
+ // shower fittings: built on the vanity wall, turned onto the window wall when chosen
+ const sg=new T.Group();room.add(sg);if(S.shw==='win'){sg.rotation.y=-Math.PI/2;sg.position.set(W,0,s0)}
+ cyl(sg,M.chrome,[35,205,W],[35,205,W-34],1.1);cyl(sg,M.chrome,[35,205,W-33],[35,199,W-33],1.1);cyl(sg,M.chrome,[35,199,W-33],[35,197.6,W-33],10);
+ box(sg,M.chrome,27,102,W-1,16,16,1);cyl(sg,M.chrome,[35,110,W-1],[35,110,W-6],3);box(sg,M.chrome,34.2,110,W-6,1.6,8,1.4);cyl(sg,M.chrome,[35,104.5,W-1],[35,104.5,W-3.5],1);
+ cyl(sg,M.chrome,[57,125,W],[57,125,W-5],1.6);const hs=cyl(sg,M.chrome,[57,116,W-5.5],[57,136,W-8],1.2);cyl(sg,M.chrome,[57,136,W-7],[57,134.6,W-10],4.6);cyl(sg,M.chrome,[50,104,W],[50,104,W-3.5],1.6);
  const hose=new T.CatmullRomCurve3([[50,103,W-3.5],[49,80,W-5],[53,62,W-6],[59,78,W-6],[57,116,W-5.5]].map(a=>new T.Vector3(...a)));
- {const h=new T.Mesh(new T.TubeGeometry(hose,50,.7,10),M.chrome);h.castShadow=true;room.add(h)}
+ {const h=new T.Mesh(new T.TubeGeometry(hose,50,.7,10),M.chrome);h.castShadow=true;sg.add(h)}
  const pane=(x,z,w,d,rot)=>{const g=new T.Group();g.position.set(x,2,z);g.rotation.y=rot||0;const b=box(g,M.glass,0,0,-d/2,w,198,d);b.castShadow=false;box(g,M.chrome,0,197,-d/2-.4,w,1.4,d+.8);room.add(g)};
  if(S.glass!=='none')pane(BOX,s0,SH-BOX,.8);
  if(S.glass!=='none')box(room,M.glass,0,BOXH,s0-.4,BOX,200-BOXH,.8).castShadow=false;
@@ -1491,9 +1494,9 @@ ctl.addEventListener('change',()=>dirty=Math.max(dirty,1));
 ctl.addEventListener('start',()=>{for(const b of $('views').children)b.setAttribute('aria-pressed',false)});
 
 const save=()=>{try{localStorage.setItem('bath3d-3',JSON.stringify(S))}catch(e){}};
-const fill=()=>{for(const k of['L','W','H','VW','VD','SH','glass','tile','door'])$(k).value=S[k];$('names').checked=S.names};
+const fill=()=>{for(const k of['L','W','H','VW','VD','SH','glass','shw','tile','door'])$(k).value=S[k];$('names').checked=S.names};
 for(const k of['L','W','H','VW','VD','SH'])$(k).onchange=e=>{const v=+e.target.value;if(v)S[k]=Math.round(Math.min(e.target.max,Math.max(e.target.min,v)));fill();build();save()};
-for(const k of['glass','tile'])$(k).onchange=e=>{S[k]=e.target.value;build();save()};
+for(const k of['glass','shw','tile'])$(k).onchange=e=>{S[k]=e.target.value;build();save()};
 $('door').oninput=e=>{S.door=+e.target.value;swing();save()};
 $('names').onchange=e=>{S.names=e.target.checked;build();save()};
 $('reset').onclick=()=>{for(const k of['L','W','H','VW','VD','SH'])S[k]=PLAN[k];fill();build();go('Общий вид');save()};
