@@ -86,7 +86,7 @@ ul{padding-left:18px;margin:0}li{margin-bottom:6px;font-size:15px}
 <li>Высота потолка 268 см.</li>
 <li>Лючок на коробе трубы оставлен. К нему нужен доступ и после ремонта.</li>
 <li>Плитка 120 × 60 на стенах и на полу одна и та же, рисунок взят с фото образца.</li>
-<li>Пол в душе из такой плитки удобнее делать с одним уклоном к линейному трапу. С точечным трапом её придётся резать конвертом.</li></ul>
+<li>Пол в душе показан одной плоскостью с уклоном 2 % к линейному трапу 60 см у стены с окном: 12 мм на 58 см. Швы пола нарисованы по плану резки.</li></ul>
 </aside></main>
 <script>/**
  * @license
@@ -1396,8 +1396,22 @@ function build(){
  const {L,W,H,VW,VD,SH}=S,[cw,cf]=TILES[S.tile];
  const mw=std('#fff',.32,0,{map:tex(cw,120,60)}),mf=std('#fff',.7,0,{map:tex(cf,120,60)});
  // floor
- box(room,M.plaster,-22,-12,-15,L+29,11.8,W+35);
- face(room,mf,0,0,L,W,(u,v)=>[u,0,W-v],120,60,0);
+ box(room,M.plaster,-22,-12,-15,L+29,10.2,W+35);
+ // floor pieces as cut: joints follow the fold lines, the shower falls 2 % to the drain along the window wall
+ const zs=W-SH,DA=5,DB=12,FALL=(SH-DB)*.02,jo=std('#5f615f',.8),yy=x=>x>=SH?0:x>=DB?-FALL*(SH-x)/(SH-DB):-FALL+(DB-x>DA?.1:0);
+ {const g=new T.Group();g.name='floor';room.add(g);let seed=0;
+  const pc=(x0,z0,x1,z1,slope)=>{if(x1-x0<.5||z1-z0<.5)return;const e=.12,o=[(seed*37)%60,(seed*23)%30],m=new T.BufferGeometry(),q=[[x0+e,z0+e],[x0+e,z1-e],[x1-e,z1-e],[x1-e,z0+e]];seed++;
+   const long=z1-z0>60.5||x1-x0<=60.5;m.setAttribute('position',new T.Float32BufferAttribute(q.flatMap(p=>[p[0],slope?yy(p[0]):0,p[1]]),3));
+   m.setAttribute('uv',new T.Float32BufferAttribute(q.flatMap(p=>{const a=p[0]-x0,b=p[1]-z0;return long?[b/122+.008,a/62+.016+seed%2]:[a/122+.008,b/62+.016+seed%2]}),2));m.setIndex([0,1,2,0,2,3]);m.computeVertexNormals();const f=new T.Mesh(m,mf);f.receiveShadow=true;g.add(f)};
+  const jt=box(g,jo,0,-1.75,0,L,.1,W);jt.castShadow=false;box(g,jo,SH,-1.7,0,L-SH,1.66,W);box(g,jo,0,-1.7,0,SH,1.66,zs);
+  const w=SH-DB>60?[DB,SH-60,SH]:[DB,SH],dl=Math.min(60,SH-10),d0=zs+(SH-dl)/2;
+  for(let i=1;i<w.length;i++)pc(w[i-1],zs,w[i],W,1);
+  pc(0,zs,DA,W,1);pc(DA,zs,DB,d0,1);pc(DA,d0+dl,DB,W,1);
+  pc(0,0,Math.max(10,SH-60),zs);pc(Math.max(10,SH-60),0,SH,zs);
+  for(let x=SH;x<L;x+=60)for(let z=0;z<W;z+=120)pc(x,z,Math.min(L,x+60),Math.min(W,z+120));
+  // the step beside the fixed glass, and the drain
+  box(g,M.chrome,0,-1.7,zs-.3,SH,1.75,.3);
+  box(g,M.dark,DA,-FALL-.35,d0,DB-DA,.3,dl);box(g,M.chrome,DA+.7,-FALL-.2,d0+.7,DB-DA-1.4,.2,dl-1.4)}
  // walls: hole=[u0,v0,u1,v1]
  const wall=(n,len,t,at,slab,hole)=>{const g=new T.Group();room.add(g);walls.push({g,...n});
   const parts=hole?[[0,0,hole[0],H],[hole[2],0,len,H],[hole[0],hole[3],hole[2],H],[hole[0],0,hole[2],hole[1]]]:[[0,0,len,H]];
@@ -1436,7 +1450,7 @@ function build(){
  // paper holder
  cyl(room,M.chrome,[70,72,0],[70,72,7],.7);cyl(room,M.seat,[64,72,7],[74,72,7],4.6);
  // shower
- box(room,M.dark,5,.05,W-55,7,.25,40);box(room,M.chrome,5.8,.2,W-54.2,5.4,.25,38.4);
+
  box(room,M.frame,0,0,s0-1,SH,1.6,2);box(room,M.frame,SH-1,0,s0-1,2,1.6,SH+1);
  // shower fittings: built on the vanity wall, turned onto the window wall when chosen
  const sg=new T.Group();room.add(sg);if(S.shw==='win'){sg.rotation.y=-Math.PI/2;sg.position.set(W,0,s0)}
@@ -1468,7 +1482,7 @@ function build(){
  const dim=(a,b,k,txt,near)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),K=new T.Vector3(...k),P=[A,B];for(const e of[A,B])P.push(e.clone().add(K),e.clone().sub(K));const l=new T.LineSegments(new T.BufferGeometry().setFromPoints(P),lm);dg.add(l);tags.push({p:A.clone().lerp(B,.5),t:txt,c:'d',near,l})};
  const tag=(p,t,c,wall)=>tags.push({p:new T.Vector3(...p),t,c,wall});
  for(const z of[1,-1]){const zz=z>0?W+34:-29;dim([0,0,zz],[L,0,zz],[0,0,5],L+' см',{z});for(const x of[1,-1]){const xx=x>0?L+21:-36;if(z>0)dim([xx,0,0],[xx,0,W],[5,0,0],W+' см',{x});dim([xx,0,zz],[xx,H,zz],[5,0,0],H+' см',{x:-x,z})}}
- tag([SH/2,4,W-SH/2],`Душ ${SH} × ${SH}`,'n');tag([BOX+26,64,tz],'Унитаз 48,5 × 36,5','n');tag([vx,40,z0-1],`Тумба ${VW} × ${VD}`,'n');tag([-6,218,48],'Окно 50 × 70, низ 140','n',gW);tag([PX,175,PY/2],'Короб трубы','n');tag([L,120,DY+DW/2],'Дверь','n',gD);
+ tag([SH/2,4,W-SH/2],`Душ ${SH} × ${SH}, уклон 2 %`,'n');tag([BOX+26,64,tz],'Унитаз 48,5 × 36,5','n');tag([vx,40,z0-1],`Тумба ${VW} × ${VD}`,'n');tag([-6,218,48],'Окно 50 × 70, низ 140','n',gW);tag([PX,175,PY/2],'Короб трубы','n');tag([L,120,DY+DW/2],'Дверь','n',gD);
  $('tags').replaceChildren(...tags.map(t=>{const e=document.createElement('span');e.className=t.c;e.textContent=t.t;t.e=e;return e}));
  // light
  sun.position.set(L+130,430,W+190);sun.target.position.set(L/2,40,W/2);
