@@ -86,9 +86,10 @@ ul{padding-left:18px;margin:0}li{margin-bottom:6px;font-size:15px}
 <li>Высота потолка 268 см.</li>
 <li>Лючок на коробе трубы оставлен. К нему нужен доступ и после ремонта.</li>
 <li>Плитка 120 × 60 на стенах и на полу одна и та же, есть два серых варианта.</li>
-<li>Трап 15 × 15 стоит в 10 см от стены с окном и от стены с раковиной. Пол в душе идёт к нему двумя скатами по 2,5 %, перепад 11 мм.</li>
-<li>Диагональных швов два: длинный 64 см и короткий 14 см за трапом. Швы пола нарисованы по плану резки.</li>
-<li>Порога, кантика и ступеньки нет: у стекла и под дверцей пол душа вровень с остальным.</li>
+<li>Трап 15 × 15 стоит в 10 см от стены с окном и от стены с раковиной. Пол в душе идёт к нему двумя скатами, 2,25 и 2,5 %, перепад 11 мм.</li>
+<li>Диагональных швов два: длинный 67 см и короткий 14 см за трапом. Швы пола нарисованы по плану резки.</li>
+<li>Скат начинается в 75 см от стены с окном, за 5 см до дверцы. Поэтому плитка под унитазом идёт во всю ширину 60 см.</li>
+<li>Порога, кантика и ступеньки нет: пол душа начинается вровень с остальным.</li>
 <li>Розетка перенесена на стену с дверью, между дверью и тумбой, на высоту 110 см. До душа от неё около метра.</li></ul>
 </aside></main>
 <script>/**
@@ -1402,26 +1403,26 @@ function build(){
  const mw=std('#fff',.32,0,{map:tex(cw,120,60)}),mf=std('#fff',.7,0,{map:tex(cf,120,60)});
  // floor
  box(room,M.plaster,-22,-12,-15,L+29,10.2,W+35);
- // floor pieces as cut: two planes fall 2.5 % from the glass and the door to a 15 x 15 drain, DG from both walls, and meet on one diagonal
- const zs=W-SH,DG=10,DS=15,DE=SH-DG-DS,FALL=DE*.025,jo=std('#5f615f',.8);
+ // floor pieces as cut: two planes fall from the glass and the door to a 15 x 15 drain, DG from both walls, and meet on one diagonal
+ const zs=W-SH,SX=SH>=65&&SH<=75?75:SH,DG=10,DS=15,DE=SH-DG-DS,FALL=DE*.025,jo=std('#5f615f',.8);
  {const g=new T.Group();g.name='floor';room.add(g);let seed=0;
   const pc=(x0,z0,x1,z1)=>{if(x1-x0<.5||z1-z0<.5)return;const e=.12,o=[(seed*37)%60,(seed*23)%30],m=new T.BufferGeometry(),q=[[x0+e,z0+e],[x0+e,z1-e],[x1-e,z1-e],[x1-e,z0+e]];seed++;
    const long=z1-z0>60.5||x1-x0<=60.5;m.setAttribute('position',new T.Float32BufferAttribute(q.flatMap(p=>[p[0],0,p[1]]),3));
    m.setAttribute('uv',new T.Float32BufferAttribute(q.flatMap(p=>{const a=p[0]-x0,b=p[1]-z0;return long?[b/122+.008,a/62+.016+seed%2]:[a/122+.008,b/62+.016+seed%2]}),2));m.setIndex([0,1,2,0,2,3]);m.computeVertexNormals();const f=new T.Mesh(m,mf);f.receiveShadow=true;g.add(f)};
-  const jt=box(g,jo,0,-1.75,0,L,.1,W);jt.castShadow=false;box(g,jo,SH,-1.7,0,L-SH,1.66,W);box(g,jo,0,-1.7,0,SH,1.66,zs);
+  const jt=box(g,jo,0,-1.75,0,L,.1,W);jt.castShadow=false;box(g,jo,SX,-1.7,0,L-SX,1.66,W);box(g,jo,0,-1.7,0,SX,1.66,zs);
   // pts: [x, z, height], in shower coordinates; the texture follows the direction in which the piece is cut
   const pl=(pts,alongZ)=>{const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cz=pts.reduce((a,p)=>a+p[1],0)/pts.length,q=pts.map(p=>{const d=Math.hypot(p[0]-cx,p[1]-cz),k=1-.16/d;return[cx+(p[0]-cx)*k,p[2],zs+cz+(p[1]-cz)*k]}),m=new T.BufferGeometry(),o=seed++%2;
-   m.setAttribute('position',new T.Float32BufferAttribute(q.flat(),3));m.setAttribute('uv',new T.Float32BufferAttribute(q.flatMap(p=>alongZ?[(p[2]-zs)/122+.008,(SH-p[0])/62+.016+o]:[p[0]/122+.008,(p[2]-zs)/62+.016+o]),2));
+   m.setAttribute('position',new T.Float32BufferAttribute(q.flat(),3));m.setAttribute('uv',new T.Float32BufferAttribute(q.flatMap(p=>alongZ?[(p[2]-zs)/122+.008,(SX-p[0])/62+.016+o]:[p[0]/122+.008,(p[2]-zs)/62+.016+o]),2));
    m.setIndex([0,1,2,0,2,3]);m.computeVertexNormals();if(m.attributes.normal.getY(0)<0){m.setIndex([0,2,1,0,3,2]);m.computeVertexNormals()}const f=new T.Mesh(m,mf);f.receiveShadow=true;f.name='shower';g.add(f)};
   const f=-FALL,u=f+DG*.02,n=DG+DS;
-  pl([[SH,0,0],[n,DE,f],[n,SH,f],[SH,SH,0]],true);pl([[0,0,0],[0,DE,f],[n,DE,f],[SH,0,0]],false);
+  pl([[SX,0,0],[n,DE,f],[n,SH,f],[SX,SH,0]],true);pl([[0,0,0],[0,DE,f],[n,DE,f],[SX,0,0]],false);
   pl([[0,DE,u],[0,SH,u],[DG,SH-DG,f],[DG,DE,f]],true);pl([[0,SH,u],[n,SH,u],[n,SH-DG,f],[DG,SH-DG,f]],false);
-  pc(0,0,Math.max(10,SH-60),zs);pc(Math.max(10,SH-60),0,SH,zs);
-  for(let x=SH;x<L;x+=60)for(let z=0;z<W;z+=120)pc(x,z,Math.min(L,x+60),Math.min(W,z+120));
+  pc(0,0,Math.max(10,SX-60),zs);pc(Math.max(10,SX-60),0,SX,zs);
+  for(let x=SX;x<L;x+=60)for(let z=0;z<W;z+=120)pc(x,z,Math.min(L,x+60),Math.min(W,z+120));
   box(g,M.dark,DG,f-.35,zs+DE,DS,.3,DS);box(g,M.chrome,DG+.8,f-.2,zs+DE+.8,DS-1.6,.2,DS-1.6);
   for(let i=0;i<5;i++)box(g,M.dark,DG+2.4,f-.04,zs+DE+2.6+i*2.3,DS-4.8,.06,.7);
   // wall tiles run down to the lowered shower floor
-  face(g,mw,0,-1.7,SH,.05,(u,v)=>[.04,v,W-u],120,60,-5);face(g,mw,L-SH,-1.7,L,.05,(u,v)=>[L-u,v,W-.04],120,60,-5)}
+  face(g,mw,0,-1.7,SH,.05,(u,v)=>[.04,v,W-u],120,60,-5);face(g,mw,L-SX,-1.7,L,.05,(u,v)=>[L-u,v,W-.04],120,60,-5)}
  // walls: hole=[u0,v0,u1,v1]
  const wall=(n,len,t,at,slab,hole)=>{const g=new T.Group();room.add(g);walls.push({g,...n});
   const parts=hole?[[0,0,hole[0],H],[hole[2],0,len,H],[hole[0],hole[3],hole[2],H],[hole[0],0,hole[2],hole[1]]]:[[0,0,len,H]];
