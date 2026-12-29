@@ -86,8 +86,9 @@ ul{padding-left:18px;margin:0}li{margin-bottom:6px;font-size:15px}
 <li>Высота потолка 268 см.</li>
 <li>Лючок на коробе трубы оставлен. К нему нужен доступ и после ремонта.</li>
 <li>Плитка 120 × 60 на стенах и на полу одна и та же, есть два серых варианта.</li>
-<li>Пол в душе показан одной плоскостью с уклоном 2 % к линейному трапу 60 см у стены с окном: 12 мм на 58 см. Швы пола нарисованы по плану резки.</li>
-<li>Кантика и порога в душе нет. Ступенька под неподвижным стеклом, до 12 мм, закрыта полоской той же плитки.</li>
+<li>Трап 15 × 15 стоит в 10 см от стены с окном и от стены с раковиной. Пол в душе идёт к нему двумя скатами по 2,5 %, перепад 11 мм.</li>
+<li>Диагональных швов два: длинный 64 см и короткий 14 см за трапом. Швы пола нарисованы по плану резки.</li>
+<li>Порога, кантика и ступеньки нет: у стекла и под дверцей пол душа вровень с остальным.</li>
 <li>Розетка перенесена на стену с дверью, между дверью и тумбой, на высоту 110 см. До душа от неё около метра.</li></ul>
 </aside></main>
 <script>/**
@@ -1401,21 +1402,26 @@ function build(){
  const mw=std('#fff',.32,0,{map:tex(cw,120,60)}),mf=std('#fff',.7,0,{map:tex(cf,120,60)});
  // floor
  box(room,M.plaster,-22,-12,-15,L+29,10.2,W+35);
- // floor pieces as cut: joints follow the fold lines, the shower falls 2 % to the drain along the window wall
- const zs=W-SH,DA=5,DB=12,FALL=(SH-DB)*.02,jo=std('#5f615f',.8),yy=x=>x>=SH?0:x>=DB?-FALL*(SH-x)/(SH-DB):-FALL+(DB-x>DA?.1:0);
+ // floor pieces as cut: two planes fall 2.5 % from the glass and the door to a 15 x 15 drain, DG from both walls, and meet on one diagonal
+ const zs=W-SH,DG=10,DS=15,DE=SH-DG-DS,FALL=DE*.025,jo=std('#5f615f',.8);
  {const g=new T.Group();g.name='floor';room.add(g);let seed=0;
-  const pc=(x0,z0,x1,z1,slope)=>{if(x1-x0<.5||z1-z0<.5)return;const e=.12,o=[(seed*37)%60,(seed*23)%30],m=new T.BufferGeometry(),q=[[x0+e,z0+e],[x0+e,z1-e],[x1-e,z1-e],[x1-e,z0+e]];seed++;
-   const long=z1-z0>60.5||x1-x0<=60.5;m.setAttribute('position',new T.Float32BufferAttribute(q.flatMap(p=>[p[0],slope?yy(p[0]):0,p[1]]),3));
+  const pc=(x0,z0,x1,z1)=>{if(x1-x0<.5||z1-z0<.5)return;const e=.12,o=[(seed*37)%60,(seed*23)%30],m=new T.BufferGeometry(),q=[[x0+e,z0+e],[x0+e,z1-e],[x1-e,z1-e],[x1-e,z0+e]];seed++;
+   const long=z1-z0>60.5||x1-x0<=60.5;m.setAttribute('position',new T.Float32BufferAttribute(q.flatMap(p=>[p[0],0,p[1]]),3));
    m.setAttribute('uv',new T.Float32BufferAttribute(q.flatMap(p=>{const a=p[0]-x0,b=p[1]-z0;return long?[b/122+.008,a/62+.016+seed%2]:[a/122+.008,b/62+.016+seed%2]}),2));m.setIndex([0,1,2,0,2,3]);m.computeVertexNormals();const f=new T.Mesh(m,mf);f.receiveShadow=true;g.add(f)};
   const jt=box(g,jo,0,-1.75,0,L,.1,W);jt.castShadow=false;box(g,jo,SH,-1.7,0,L-SH,1.66,W);box(g,jo,0,-1.7,0,SH,1.66,zs);
-  const w=SH-DB>60?[DB,SH-60,SH]:[DB,SH],dl=Math.min(60,SH-10),d0=zs+(SH-dl)/2;
-  for(let i=1;i<w.length;i++)pc(w[i-1],zs,w[i],W,1);
-  pc(0,zs,DA,W,1);pc(DA,zs,DB,d0,1);pc(DA,d0+dl,DB,W,1);
+  // pts: [x, z, height], in shower coordinates; the texture follows the direction in which the piece is cut
+  const pl=(pts,alongZ)=>{const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cz=pts.reduce((a,p)=>a+p[1],0)/pts.length,q=pts.map(p=>{const d=Math.hypot(p[0]-cx,p[1]-cz),k=1-.16/d;return[cx+(p[0]-cx)*k,p[2],zs+cz+(p[1]-cz)*k]}),m=new T.BufferGeometry(),o=seed++%2;
+   m.setAttribute('position',new T.Float32BufferAttribute(q.flat(),3));m.setAttribute('uv',new T.Float32BufferAttribute(q.flatMap(p=>alongZ?[(p[2]-zs)/122+.008,(SH-p[0])/62+.016+o]:[p[0]/122+.008,(p[2]-zs)/62+.016+o]),2));
+   m.setIndex([0,1,2,0,2,3]);m.computeVertexNormals();if(m.attributes.normal.getY(0)<0){m.setIndex([0,2,1,0,3,2]);m.computeVertexNormals()}const f=new T.Mesh(m,mf);f.receiveShadow=true;f.name='shower';g.add(f)};
+  const f=-FALL,u=f+DG*.02,n=DG+DS;
+  pl([[SH,0,0],[n,DE,f],[n,SH,f],[SH,SH,0]],true);pl([[0,0,0],[0,DE,f],[n,DE,f],[SH,0,0]],false);
+  pl([[0,DE,u],[0,SH,u],[DG,SH-DG,f],[DG,DE,f]],true);pl([[0,SH,u],[n,SH,u],[n,SH-DG,f],[DG,SH-DG,f]],false);
   pc(0,0,Math.max(10,SH-60),zs);pc(Math.max(10,SH-60),0,SH,zs);
   for(let x=SH;x<L;x+=60)for(let z=0;z<W;z+=120)pc(x,z,Math.min(L,x+60),Math.min(W,z+120));
-  // the step beside the fixed glass is closed with a strip of the same tile, no trim; then the drain
-  face(g,mf,BOX,-1.7,SH,-.02,(u,v)=>[u,v,zs+.02],120,60,-20);
-  box(g,M.dark,DA,-FALL-.35,d0,DB-DA,.3,dl);box(g,M.chrome,DA+.7,-FALL-.2,d0+.7,DB-DA-1.4,.2,dl-1.4)}
+  box(g,M.dark,DG,f-.35,zs+DE,DS,.3,DS);box(g,M.chrome,DG+.8,f-.2,zs+DE+.8,DS-1.6,.2,DS-1.6);
+  for(let i=0;i<5;i++)box(g,M.dark,DG+2.4,f-.04,zs+DE+2.6+i*2.3,DS-4.8,.06,.7);
+  // wall tiles run down to the lowered shower floor
+  face(g,mw,0,-1.7,SH,.05,(u,v)=>[.04,v,W-u],120,60,-5);face(g,mw,L-SH,-1.7,L,.05,(u,v)=>[L-u,v,W-.04],120,60,-5)}
  // walls: hole=[u0,v0,u1,v1]
  const wall=(n,len,t,at,slab,hole)=>{const g=new T.Group();room.add(g);walls.push({g,...n});
   const parts=hole?[[0,0,hole[0],H],[hole[2],0,len,H],[hole[0],hole[3],hole[2],H],[hole[0],0,hole[2],hole[1]]]:[[0,0,len,H]];
@@ -1486,7 +1492,7 @@ function build(){
  const dim=(a,b,k,txt,near)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),K=new T.Vector3(...k),P=[A,B];for(const e of[A,B])P.push(e.clone().add(K),e.clone().sub(K));const l=new T.LineSegments(new T.BufferGeometry().setFromPoints(P),lm);dg.add(l);tags.push({p:A.clone().lerp(B,.5),t:txt,c:'d',near,l})};
  const tag=(p,t,c,wall)=>tags.push({p:new T.Vector3(...p),t,c,wall});
  for(const z of[1,-1]){const zz=z>0?W+34:-29;dim([0,0,zz],[L,0,zz],[0,0,5],L+' см',{z});for(const x of[1,-1]){const xx=x>0?L+21:-36;if(z>0)dim([xx,0,0],[xx,0,W],[5,0,0],W+' см',{x});dim([xx,0,zz],[xx,H,zz],[5,0,0],H+' см',{x:-x,z})}}
- tag([SH/2,4,W-SH/2],`Душ ${SH} × ${SH}, уклон 2 %`,'n');tag([BOX+26,64,tz],'Унитаз 48,5 × 36,5','n');tag([vx,40,z0-1],`Тумба ${VW} × ${VD}`,'n');tag([-6,218,48],'Окно 50 × 70, низ 140','n',gW);tag([PX,175,PY/2],'Короб трубы','n');tag([L,120,DY+DW/2],'Дверь','n',gD);
+ tag([SH/2,4,W-SH/2],`Душ ${SH} × ${SH}, трап 15 × 15`,'n');tag([BOX+26,64,tz],'Унитаз 48,5 × 36,5','n');tag([vx,40,z0-1],`Тумба ${VW} × ${VD}`,'n');tag([-6,218,48],'Окно 50 × 70, низ 140','n',gW);tag([PX,175,PY/2],'Короб трубы','n');tag([L,120,DY+DW/2],'Дверь','n',gD);
  $('tags').replaceChildren(...tags.map(t=>{const e=document.createElement('span');e.className=t.c;e.textContent=t.t;t.e=e;return e}));
  // light
  sun.position.set(L+130,430,W+190);sun.target.position.set(L/2,40,W/2);
@@ -1495,7 +1501,7 @@ function build(){
  const F=[['Самое узкое место прохода в душ',pas,50,'от угла стекла до угла тумбы, удобно от 50 см'],['Между душем и тумбой',x0-SH,0,'вдоль стены с раковиной'],['Тумба до дверного проёма',dc,8,'тумба не должна заходить на проём'],['Центр унитаза до душа',s0-tz,38,'обычно хотят от 38 см'],['Центр унитаза до боковой стены',tz,38,'обычно хотят от 38 см'],['Край унитаза до короба трубы',tz-TW/2-PY,2,'короб выступает дальше бачка на 11 см'],['Место для инсталляции',cw0,46,'сама рама 42 см, плюс обкладка'],['Перед унитазом свободно',L-BOX-TP,55,'до стены с дверью'],['От бачка до окна',140-BOXH,2,'над коробом остаётся полка']];
  $('fit').innerHTML=F.map(f=>`<div class="${f[1]<f[2]?'t':''}"><dt>${f[0]}<small>${f[1]<f[2]?'Тесно: ':''}${f[3]}</small></dt><dd>${String(+f[1].toFixed(1)).replace('.',',')} см</dd></div>`).join('');
  {const o=dy,wl=[[W-PY-cw0,0],[cw0,BOXH,H,[[Math.max(0,cw0-50),140,cw0,210]]],[L-PX,0],[L,0],[W,0,H,[o]],[PX,0],[PY,0],[cw0,0,BOXH],[BOX,0,BOXH],[cw0,0,BOX]];
-  $('tiles').innerHTML=tileList(wallTiles(wl,H),floorTiles([[0,0],[L,0],[L,W],[0,W]],(x,z)=>(x<PX&&z<PY)||(x<BOX&&z<s0)))}
+  const fl=floorTiles([[0,0],[L,0],[L,W],[0,W]],(x,z)=>(x<PX&&z<PY)||(x<BOX&&z<s0));fl.n++;$('tiles').innerHTML=tileList(wallTiles(wl,H),fl)}
  swing();dirty=2}
 function swing(){doorPivot.rotation.y=-S.door*Math.PI/180;dirty=2}
 
